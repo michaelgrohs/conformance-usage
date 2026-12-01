@@ -35,8 +35,8 @@ export default function OverviewStats({ activityFilter = [] }) {
       {total === 0 ? (
         <p className="panel-empty">No traces match the active filter.</p>
       ) : (
-        <>
-          <div className="stat-cards">
+        <div className="overview-body">
+          <div className="stat-cards stat-cards--compact">
             <div className="stat-card">
               <div className="stat-value">{total}</div>
               <div className="stat-label">Traces {hasFilter ? 'matching filter' : 'processed'}</div>
@@ -58,9 +58,11 @@ export default function OverviewStats({ activityFilter = [] }) {
               <div className="stat-label">Avg. throughput, conforming traces</div>
             </div>
           </div>
-          <h3 className="subsection-title">Conformance history — % conforming per day</h3>
-          <ConformanceRateChart data={history} />
-        </>
+          <div className="overview-chart">
+            <h3 className="subsection-title">Conformance history — % conforming per day</h3>
+            <ConformanceRateChart data={history} />
+          </div>
+        </div>
       )}
     </div>
   )

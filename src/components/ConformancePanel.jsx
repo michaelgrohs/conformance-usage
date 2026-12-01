@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { GROUPS } from '../data/variants.js'
 import { useHoverTooltip } from '../hooks/useHoverTooltip.js'
 
@@ -120,15 +121,106 @@ function PatternLevelView({ variant, onOpenDeviation }) {
   )
 }
 
+// "How to read this": an unfoldable explanation of the representation, so
+// participants can look the notation up again while they work. Wording
+// follows guide_event_level.pdf / guide_pattern_level.pdf. Exists for both
+// result representations alike (same button, same place); trace-only has
+// no results panel at all, so nothing to explain there.
+const EVENT_MOVES = [
+  {
+    top: 'A',
+    bottom: 'A',
+    name: 'Synchronous move',
+    text: 'The activity in the trace matches the activity in the process model. The trace agrees with the model for this step.',
+  },
+  {
+    top: '>>',
+    bottom: 'B',
+    name: 'Model move',
+    text: 'An activity should have been executed according to the model but is missing in the trace: a skipped step, which is a deviation.',
+  },
+  {
+    top: 'C',
+    bottom: '>>',
+    name: 'Log move',
+    text: 'An activity is recorded in the trace but is not expected by the process model at this point: an unnecessary step, which is also a deviation.',
+  },
+]
+
+const PATTERNS = [
+  ['Insert', 'The trace contains an activity (or a sequence of activities) that should not have occurred at that point.'],
+  ['Skip', 'The trace misses an activity (or a sequence of activities) that should have occurred at that point.'],
+  ['Repeat', 'An activity (or a sequence of activities) that was executed in accordance with the model is undesirably executed again.'],
+  ['Replace', 'An activity (or a sequence of activities) was executed instead of a different, required activity (or sequence).'],
+  ['Swap', 'Two activities (or sequences of activities) were performed in the wrong order.'],
+]
+
+function ReadingGuide({ group }) {
+  if (group === GROUPS.EVENT_LEVEL) {
+    return (
+      <div className="reading-guide">
+        <p>
+          A trace alignment is a two-row table. The upper row is the recorded trace (what actually happened), the
+          lower row is the execution sequence of the process model (what should have happened). Each column is one
+          move:
+        </p>
+        <dl className="reading-guide-list">
+          {EVENT_MOVES.map((m) => (
+            <div key={m.name} className="reading-guide-item">
+              <dt>
+                <span className="move-notation">
+                  <span>{m.top}</span>
+                  <span>{m.bottom}</span>
+                </span>
+                {m.name}
+              </dt>
+              <dd>{m.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="reading-guide-note">One deviation can span two moves, e.g. a log move and a model move of the same activity when steps happened in the wrong order.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="reading-guide">
+      <p>Each row describes one deviation between the recorded trace and the process model as one of five patterns. A pattern can concern a single activity or a sequence of activities, written ⟨A, B⟩.</p>
+      <dl className="reading-guide-list">
+        {PATTERNS.map(([name, text]) => (
+          <div key={name} className="reading-guide-item">
+            <dt>{name}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 // Not rendered at all for the trace-only group (see App.jsx) — that's the
 // experimental baseline, so there's no "Conformance checking results"
 // section for it, rather than an empty one. See CLAUDE.md.
 export default function ConformancePanel({ group, variant, onOpenDeviation }) {
+  const [guideOpen, setGuideOpen] = useState(false)
   return (
     <div className="panel conformance-panel">
       <div className="panel-header">
         <h2>Conformance checking results</h2>
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={() => setGuideOpen((o) => !o)}
+          aria-expanded={guideOpen}
+          data-tooltip={
+            guideOpen
+              ? 'Hides the explanation again.'
+              : 'You can open a short explanation of how to read these results, e.g. if you want to look up what a symbol or term means.'
+          }
+        >
+          How to read this {guideOpen ? '▴' : '▾'}
+        </button>
       </div>
+      {guideOpen && <ReadingGuide group={group} />}
       {group === GROUPS.EVENT_LEVEL && <EventLevelView variant={variant} onOpenDeviation={onOpenDeviation} />}
       {group === GROUPS.PATTERN_LEVEL && <PatternLevelView variant={variant} onOpenDeviation={onOpenDeviation} />}
     </div>

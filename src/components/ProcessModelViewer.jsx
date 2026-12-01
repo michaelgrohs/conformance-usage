@@ -19,9 +19,15 @@ function applyReadableDefaultView(canvas) {
   const widthFitScale = outer.width / inner.width
   const heightFitScale = outer.height / inner.height
   const fitViewportScale = Math.min(widthFitScale, heightFitScale)
-  const scale = Math.max(fitViewportScale, Math.min(heightFitScale, 1))
+  const scale = Math.max(fitViewportScale, Math.min(heightFitScale * 0.94, 1)) // small vertical margin
   canvas.zoom(scale)
   canvas.scrollToElement(START_EVENT_ID, { left: 60 })
+  // scrollToElement only guarantees the start event is visible; align the
+  // diagram vertically so the whole height is shown (centered if it fits).
+  const vb = canvas.viewbox()
+  const y = vb.height >= inner.height ? inner.y - (vb.height - inner.height) / 2 : inner.y - 10
+  // The start event is the leftmost element, so begin right at the diagram's left edge.
+  canvas.viewbox({ x: inner.x - 30 / scale, y, width: vb.width, height: vb.height })
 }
 
 // Global activity filter, applied as bpmn-js marker classes rather than

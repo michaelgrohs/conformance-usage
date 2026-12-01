@@ -7,7 +7,7 @@ function formatDate(iso) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
-const RATE_HEIGHT = 96
+const RATE_HEIGHT = 72
 const RATE_GRID_VALUES = [100, 50, 0]
 
 // Daily conformance rate (%), as a line — built from real, measured HTML
