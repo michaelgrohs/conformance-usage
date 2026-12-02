@@ -60,26 +60,41 @@ function distributeCount(total, days, rand, spikeDays = []) {
 
 // How often each variant occurs in the log, and the average throughput
 // (days) of its executions. The only hand-chosen numbers in the log.
-// Throughput means sit near each variant's concrete timeline in
-// traceTimelines.js.
+// Deliberately uninformative about criticality (the user's explicit
+// choice): every variant has the same average throughput, and all four
+// deviating variants occur equally often with the same seed (identical
+// day-by-day history and throughput spread, no spike days). So neither
+// frequency, history, nor throughput can make one deviation/variant look
+// more critical than another — only what actually deviates can.
+// Matching per-trace durations: traceTimelines.js.
+export const AVG_THROUGHPUT_DAYS = 5.0
+const DEVIATING_COUNT = 29
+const DEVIATING_SEED = 22
 const VARIANT_FREQUENCIES = {
-  [VARIANT_IDS.CONFORMANT]: { count: 198, avgThroughputDays: 4.2, seed: 11, spikeDays: [] },
-  [VARIANT_IDS.DEVIATION_A]: { count: 34, avgThroughputDays: 6.8, seed: 22, spikeDays: [] },
-  [VARIANT_IDS.DEVIATION_B]: { count: 38, avgThroughputDays: 6.3, seed: 33, spikeDays: [8, 9] },
-  [VARIANT_IDS.DEVIATION_C]: { count: 36, avgThroughputDays: 5.1, seed: 44, spikeDays: [] },
-  [VARIANT_IDS.DEVIATION_D]: { count: 6, avgThroughputDays: 9.4, seed: 55, spikeDays: [] },
+  [VARIANT_IDS.CONFORMANT]: { count: 196, avgThroughputDays: AVG_THROUGHPUT_DAYS, seed: 11, spikeDays: [] },
+  [VARIANT_IDS.DEVIATION_A]: { count: DEVIATING_COUNT, avgThroughputDays: AVG_THROUGHPUT_DAYS, seed: DEVIATING_SEED, spikeDays: [] },
+  [VARIANT_IDS.DEVIATION_B]: { count: DEVIATING_COUNT, avgThroughputDays: AVG_THROUGHPUT_DAYS, seed: DEVIATING_SEED, spikeDays: [] },
+  [VARIANT_IDS.DEVIATION_C]: { count: DEVIATING_COUNT, avgThroughputDays: AVG_THROUGHPUT_DAYS, seed: DEVIATING_SEED, spikeDays: [] },
+  [VARIANT_IDS.DEVIATION_D]: { count: DEVIATING_COUNT, avgThroughputDays: AVG_THROUGHPUT_DAYS, seed: DEVIATING_SEED, spikeDays: [] },
 }
 
 export const HISTORY_DATES = recentDates(HISTORY_DAYS)
 export const TOTAL_TRACES = Object.values(VARIANT_FREQUENCIES).reduce((sum, f) => sum + f.count, 0) // 312
 export const CONFORMING_AVG_THROUGHPUT_DAYS = VARIANT_FREQUENCIES[VARIANT_IDS.CONFORMANT].avgThroughputDays
 
-// Zero-sum jitter, so each variant's unfiltered average throughput is
-// exactly its avgThroughputDays (up to rounding).
+// Jitter centred on 0 (±0.8 d), rounded to 0.1 d; the leftover rounding error is spread
+// as ±0.1 d over the first values. So each variant's average throughput is
+// exactly avgThroughputDays (no drift that would show e.g. 4.9 vs 5.1).
 function throughputs(count, mean, rand) {
-  const jitter = Array.from({ length: count - 1 }, () => (rand() - 0.5) * 1.6)
-  jitter.push(-jitter.reduce((a, b) => a + b, 0))
-  return jitter.map((j) => Math.round((mean + j) * 10) / 10)
+  const raw = Array.from({ length: count }, () => (rand() - 0.5) * 1.6)
+  const offset = raw.reduce((a, b) => a + b, 0) / count // centre the jitter on 0
+  const tenths = raw.map((j) => Math.round((mean + j - offset) * 10))
+  let residual = Math.round(mean * 10 * count) - tenths.reduce((a, b) => a + b, 0)
+  for (let i = 0; residual !== 0; i = (i + 1) % count) {
+    tenths[i] += Math.sign(residual)
+    residual -= Math.sign(residual)
+  }
+  return tenths.map((t) => t / 10)
 }
 
 const records = []

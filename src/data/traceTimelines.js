@@ -2,6 +2,7 @@
 // See overviewStats.js / CLAUDE.md — same rationale: deterministic, seeded,
 // not real data.
 import { VARIANT_IDS } from './variants.js'
+import { AVG_THROUGHPUT_DAYS } from './traceCollection.js'
 
 function seededRandom(seed) {
   let s = seed % 233280
@@ -34,16 +35,11 @@ export function formatOffset(hours) {
   return h === 0 ? `+${d}d` : `+${d}d ${h}h`
 }
 
-// Total trace duration (days) and a seed per variant, chosen to be roughly
-// consistent with that variant's deviations relative to the conforming
-// baseline (4.2 days).
-const TRACE_DURATION_DAYS = {
-  [VARIANT_IDS.DEVIATION_A]: 7.0,
-  [VARIANT_IDS.DEVIATION_B]: 6.5,
-  [VARIANT_IDS.CONFORMANT]: 4.0,
-  [VARIANT_IDS.DEVIATION_C]: 5.2,
-  [VARIANT_IDS.DEVIATION_D]: 9.5,
-}
+// Total trace duration (days) per variant: identical for all variants, the
+// log-wide average (AVG_THROUGHPUT_DAYS), so a trace's duration says nothing
+// about how critical its deviations are (see traceCollection.js). The seeds
+// below only vary how that time is spread over the events.
+const TRACE_DURATION_DAYS = Object.fromEntries(Object.values(VARIANT_IDS).map((id) => [id, AVG_THROUGHPUT_DAYS]))
 
 const SEEDS = {
   [VARIANT_IDS.DEVIATION_A]: 71,
@@ -54,7 +50,7 @@ const SEEDS = {
 }
 
 export function getTraceTimeline(variantId, trace) {
-  const totalDays = TRACE_DURATION_DAYS[variantId] ?? 5
+  const totalDays = TRACE_DURATION_DAYS[variantId] ?? AVG_THROUGHPUT_DAYS
   const offsets = buildOffsets(trace.length, totalDays, SEEDS[variantId] ?? 70)
   return {
     totalDays,
