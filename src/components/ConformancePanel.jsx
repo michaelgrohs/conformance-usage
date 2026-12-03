@@ -208,7 +208,7 @@ export default function ConformancePanel({ group, variant, onOpenDeviation }) {
         <h2>Conformance checking results</h2>
         <button
           type="button"
-          className="ghost-button"
+          className="ghost-button tooltip-right-edge"
           onClick={() => setGuideOpen((o) => !o)}
           aria-expanded={guideOpen}
           data-tooltip={

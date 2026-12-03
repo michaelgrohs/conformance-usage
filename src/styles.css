@@ -531,6 +531,19 @@ body {
   margin-top: -1px;
 }
 
+/* controls at the right edge of a panel: anchor the bubble to the right,
+   otherwise it sticks out past the page edge (and, even while hidden,
+   widens the page so it scrolls horizontally) */
+[data-tooltip].tooltip-right-edge::after {
+  left: auto;
+  right: 0;
+}
+
+[data-tooltip].tooltip-right-edge::before {
+  left: auto;
+  right: 12px;
+}
+
 [data-tooltip]:hover::after,
 [data-tooltip]:focus-visible::after,
 [data-tooltip]:hover::before,
